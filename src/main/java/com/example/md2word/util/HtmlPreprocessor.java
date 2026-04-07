@@ -31,25 +31,55 @@ public class HtmlPreprocessor {
             htmlElement.attr("xmlns", "http://www.w3.org/1999/xhtml");
         }
 
-        // 图片路径与样式
+        // 处理图片相对路径
         for (Element img : doc.select("img")) {
             String src = img.attr("src");
             if (src != null && !src.trim().isEmpty()) {
                 img.attr("src", resolveImageSrc(src, resourceBaseDir));
-                appendStyle(img, "max-width:100%;");
+                appendStyle(img, "max-width:100%;height:auto;");
             }
         }
 
-        // 表格样式
+        // 表格增强处理
         for (Element table : doc.select("table")) {
-            appendStyle(table, "border-collapse:collapse;width:100%;");
+            // 传统HTML属性（对docx4j更稳）
+            table.attr("border", "1");
+            table.attr("cellspacing", "0");
+            table.attr("cellpadding", "0");
+
+            appendStyle(table,
+                    "border-collapse:collapse;" +
+                            "border:1px solid #999;" +
+                            "width:100%;" +
+                            "margin:8px 0;" +
+                            "table-layout:auto;");
         }
+
         for (Element th : doc.select("th")) {
-            appendStyle(th, "border:1px solid #999;padding:6px;background-color:#F2F2F2;");
+            appendStyle(th,
+                    "border:1px solid #999;" +
+                            "padding:6px;" +
+                            "background-color:#F2F2F2;" +
+                            "font-weight:bold;" +
+                            "vertical-align:top;");
+            applyAlignAttrToStyle(th);
         }
+
         for (Element td : doc.select("td")) {
-            appendStyle(td, "border:1px solid #999;padding:6px;");
+            appendStyle(td,
+                    "border:1px solid #999;" +
+                            "padding:6px;" +
+                            "vertical-align:top;" +
+                            "word-wrap:break-word;");
+            applyAlignAttrToStyle(td);
         }
+
+        // 单元格内部段落去默认外边距，防止行高异常
+        for (Element p : doc.select("th p, td p")) {
+            appendStyle(p, "margin:0;");
+        }
+
+        // 代码块换行
         for (Element pre : doc.select("pre")) {
             appendStyle(pre, "white-space:pre-wrap;");
         }
@@ -60,6 +90,13 @@ public class HtmlPreprocessor {
         doc.outputSettings().prettyPrint(false);
 
         return doc.outerHtml();
+    }
+
+    private static void applyAlignAttrToStyle(Element cell) {
+        String align = cell.attr("align");
+        if (align != null && !align.trim().isEmpty()) {
+            appendStyle(cell, "text-align:" + align.trim() + ";");
+        }
     }
 
     private static String resolveImageSrc(String src, Path resourceBaseDir) {
